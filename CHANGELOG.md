@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Route checks refuse paths that the check and the router could read differently: `.` and `..` segments (`%2e` too), backslashes, encoded slashes (`%2F`, `%5C`) and full URLs. Such a path could pass a check for one route and open another. It affected every binding with route rules: Express, Fastify, Hono, Next.js and NestJS.
+- `rolegate/fastify` and `rolegate/nest`: a request with an empty route parameter (`/users//settings` for `/users/:id/settings`) is refused, and a path with a `;` is allowed only if the part before it is allowed too. Fastify's router reads both differently from the check.
+
+### Changed
+
+- The paths above are denied for every role, including ones that allow `*`. `explain()` reports them as `bad-path`, and `normalizePath()` shows them as they came instead of resolving them.
+- Route patterns with a backslash, an encoded slash or an encoded dot segment throw when the config is created.
+
 ## 0.2.0 (2026-11-26)
 
 Everything from 0.1 works as before. All of the below is opt-in.

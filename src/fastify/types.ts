@@ -8,6 +8,7 @@ import type { Roles } from '../shared/roles.js';
 export interface FastifyRequestLike {
   method: string;
   url: string;
+  params?: unknown;
   user?: unknown;
 }
 

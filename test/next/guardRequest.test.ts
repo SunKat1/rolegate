@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { guardRequest } from '../../src/next/index.js';
 import { apiAccess } from '../helpers/fixtures.js';
+import { allTricks, encodedTricks, harmlessPaths, tricky } from '../helpers/pathTricks.js';
 
 const rolesFromHeader = (req: Request) => req.headers.get('x-role') ?? undefined;
 const request = (path: string, role?: string, method = 'GET') =>
@@ -41,4 +42,19 @@ test('async getRoles, nextUrl and skipped methods', async () => {
   const nextLike = Object.assign(request('/ignored'), { nextUrl: { pathname: '/api/posts/9' } });
   assert.equal(await guard(nextLike), undefined);
   assert.equal(await guard(request('/admin', undefined, 'OPTIONS')), undefined);
+});
+
+test('what the router sends to the admin section stays closed', async () => {
+  const guard = guardRequest(tricky, { getRoles: rolesFromHeader });
+  for (const role of ['user', 'almostAll']) {
+    for (const path of ['/api/admin/users/42', ...encodedTricks]) {
+      assert.equal((await guard(request(path, role)))?.status, 403, `${role} ${path}`);
+    }
+    // nextUrl is taken as is, so the raw tricks have to stop here too
+    for (const pathname of allTricks) {
+      const nextLike = Object.assign(request('/ignored', role), { nextUrl: { pathname } });
+      assert.equal((await guard(nextLike))?.status, 403, `${role} ${pathname}`);
+    }
+  }
+  for (const path of ['/api/posts/1', ...harmlessPaths]) assert.equal(await guard(request(path, 'user')), undefined, path);
 });

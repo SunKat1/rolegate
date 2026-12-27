@@ -5,6 +5,7 @@ import { createRouteAccess } from '../../src/index.js';
 import { guardRoutes } from '../../src/express/index.js';
 import type { RequestLike } from '../../src/express/index.js';
 import { run } from '../helpers/middleware.js';
+import { allTricks, harmlessPaths, tricky } from '../helpers/pathTricks.js';
 
 const api = createRouteAccess({
   roles: {
@@ -77,4 +78,24 @@ test('by default nothing is skipped, OPTIONS included', () => {
 test('a ".." in the request path can not reach a section the role is not allowed into', () => {
   const req = { user: { role: 'viewer' }, method: 'GET', path: '/api/posts/../admin/users' };
   assert.equal(run(guardRoutes(api), req).status, 403);
+});
+
+test('a request the router sends to the admin section is judged as one', () => {
+  // Express matches the raw path, so for "/api/admin/users/:id" all of "42%2F..%2F.." is the id
+  const adminRoute = /^\/api\/admin\/users\/[^/]+\/?$/i;
+  assert.match('/api/admin/users/42%2F..%2F..%2F..%2Fposts%2F1', adminRoute);
+
+  for (const role of ['user', 'almostAll']) {
+    for (const path of ['/api/admin/users/42', ...allTricks]) {
+      assert.equal(run(guardRoutes(tricky), { user: { role }, path }).status, 403, `${role} ${path}`);
+      const mounted = { user: { role }, baseUrl: '/api', path: path.slice('/api'.length) };
+      assert.equal(run(guardRoutes(tricky), mounted).status, 403, `${role} ${path}, mounted`);
+    }
+  }
+});
+
+test('ordinary paths are not affected', () => {
+  for (const path of ['/api/posts/1', ...harmlessPaths]) {
+    assert.equal(run(guardRoutes(tricky), { user: { role: 'user' }, path }).nextCalled, true, path);
+  }
 });

@@ -36,7 +36,7 @@ export function createRouteAccess(config: RouteAccessConfig): RouteAccess {
   const known = resolveRoles(definitions);
 
   const can: RouteAccess['can'] = (roles, path, method = 'GET') => {
-    // can't decode the path - can't know where it goes, so no
+    // not sure where the path leads, so no
     const segments = splitPath(path);
     if (segments === null || typeof method !== 'string') return false;
 
@@ -54,7 +54,7 @@ export function createRouteAccess(config: RouteAccessConfig): RouteAccess {
     const subject = `${m} ${normalizePath(path)}`;
 
     if (segments === null || typeof method !== 'string') {
-      const message = `denied ${subject}: the path can't be decoded`;
+      const message = `denied ${subject}: the path is broken or can be read in more than one way`;
       return { allowed: false, reason: 'bad-path', unknownRoles: [], message, path: normalizePath(path) };
     }
 

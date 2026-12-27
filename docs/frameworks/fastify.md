@@ -60,7 +60,9 @@ app.register(async (api) => {
 }, { prefix: '/api' });
 ```
 
-`request.url` is the full URL, prefix included, so write the rules with `/api` in front.
+`request.url` is the full URL, prefix included, so write the rules with `/api` in front. Paths with `..`, a backslash or an encoded slash get a `403`, [here's why](../pages.md#route-patterns).
+
+An empty parameter gets a `403` as well: Fastify opens `/users/:id/settings` for `/users//settings`, with an empty `id`. And if the path has a `;`, the part before it has to be allowed too, because with `useSemicolonDelimiter` Fastify drops the rest.
 
 ## What it answers
 

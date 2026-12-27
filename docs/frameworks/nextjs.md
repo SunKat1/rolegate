@@ -58,7 +58,7 @@ export const config = {
 
 What the guard does:
 
-- It checks `req.nextUrl.pathname` and the method against the route rules. The query string doesn't matter, and `/Admin/../admin` tricks don't work.
+- It checks `req.nextUrl.pathname` and the method against the route rules. The query string doesn't matter, and paths with an [encoded slash or backslash](../pages.md#route-patterns) are refused.
 - No roles: it redirects to `loginUrl`, or answers `401` JSON if you didn't set one.
 - Not allowed: it redirects to `forbiddenUrl`, or answers `403` JSON.
 - It never redirects to the page the user is already on. If a guest may not open `/forbidden` itself, they get a plain `403` instead of an endless redirect loop. Make sure your login and error pages are allowed for guests.

@@ -83,7 +83,7 @@ If you'd rather describe access by path, pass route rules too. Then every reques
 export const { RolegateGuard, Permission } = createNestGuard({ rbac, access: apiAccess });
 ```
 
-The guard checks `req.originalUrl` (Express) or `req.url` (Fastify), with the global prefix included.
+The guard checks `req.originalUrl` (Express) or `req.url` (Fastify), with the global prefix included. Paths with `..`, a backslash or an encoded slash [are refused](../pages.md#route-patterns), and so are requests where a route parameter is empty. If the path has a `;`, the part before it has to be allowed too: Fastify can be set up to drop the rest.
 
 ## Options
 

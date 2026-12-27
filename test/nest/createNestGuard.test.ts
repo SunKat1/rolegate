@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createNestGuard } from '../../src/nest/index.js';
 import type { ExecutionContextLike } from '../../src/nest/index.js';
 import { apiAccess, rbac } from '../helpers/fixtures.js';
+import { allTricks, harmlessPaths, tricky } from '../helpers/pathTricks.js';
 
 const { RolegateGuard, Permission } = createNestGuard({ rbac });
 
@@ -79,6 +80,22 @@ test('with route rules, every request is checked', async () => {
   const guard = new Guard();
   assert.equal(await guard.canActivate(contextFor(PostsController, proto.list, req('viewer', 'GET', '/api/posts/1?x=1'))), true);
   assert.equal(await guard.canActivate(contextFor(PostsController, proto.list, req('viewer', 'PUT', '/api/posts/1'))), false);
+});
+
+test('what the router sends to the admin section stays closed', async () => {
+  const guard = new (createNestGuard({ access: tricky }).RolegateGuard)();
+  const ask = (req: object) => guard.canActivate(contextFor(PostsController, proto.list, { method: 'GET', ...req }));
+
+  for (const role of ['user', 'almostAll']) {
+    for (const path of ['/api/admin/users/42', ...allTricks, 'http://host/api/admin/users/42']) {
+      const user = { roles: [role] };
+      assert.equal(await ask({ user, originalUrl: path }), false, `Express: ${role} ${path}`);
+      assert.equal(await ask({ user, url: path }), false, `Fastify: ${role} ${path}`);
+    }
+  }
+  for (const path of ['/api/posts/1', ...harmlessPaths]) {
+    assert.equal(await ask({ user: { roles: ['user'] }, originalUrl: path }), true, path);
+  }
 });
 
 test('needs at least one of rbac and access', () => {

@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { guardRoutes, requirePermission } from '../../src/hono/index.js';
 import { apiAccess, rbac } from '../helpers/fixtures.js';
+import { encodedTricks, harmlessPaths, tricky } from '../helpers/pathTricks.js';
 
 type Env = { Variables: { user?: { id: number; roles: string[] } } };
 
@@ -58,4 +59,20 @@ test('guardRoutes: skipped methods go straight through', async () => {
   app.use('*', guardRoutes(apiAccess, { skipMethods: ['OPTIONS'] }));
   app.options('/api/posts/1', (c) => c.text('preflight'));
   assert.equal((await call(app, 'OPTIONS', '/api/posts/1')).status, 200);
+});
+
+test('guardRoutes: what the router sends to the admin section stays closed', async () => {
+  const app = makeApp();
+  app.use('*', guardRoutes(tricky));
+  app.get('/api/posts/:id', (c) => c.text('post'));
+  app.get('/api/admin/users/:id', (c) => c.text('admin'));
+  app.get('/files/*', (c) => c.text('file'));
+
+  for (const role of ['user', 'almostAll']) {
+    for (const path of ['/api/admin/users/42', ...encodedTricks]) {
+      assert.equal((await call(app, 'GET', path, role)).status, 403, `${role} ${path}`);
+    }
+  }
+  assert.equal((await call(app, 'GET', '/api/posts/1', 'user')).status, 200);
+  for (const path of harmlessPaths) assert.equal((await call(app, 'GET', path, 'user')).status, 200, path);
 });

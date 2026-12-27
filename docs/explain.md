@@ -35,16 +35,16 @@ rbac.explain(['editor', 'blocked'], 'posts', 'write').message;
 | `denied` | a deny rule matched. `rule` is that deny |
 | `no-match` | the user has known roles, but no rule allows it (or its condition didn't hold) |
 | `no-roles` | none of the user's roles are in the config, or there are no roles at all |
-| `bad-path` | routes only: the path has broken encoding like `%zz` |
+| `bad-path` | routes only: the path has broken encoding like `%zz`, or [can be read in more than one way](pages.md#route-patterns): `..`, `\`, `%2F` |
 
 `unknownRoles` lists roles the user has that the config doesn't know. It's usually a typo (`Admin` vs `admin`) or a token issued before a role was renamed, and it's easy to miss otherwise.
 
 ## Routes
 
-Route checkers have `explain()` too. They also report the path the way the check read it, which helps with trailing slashes, case and `..`:
+Route checkers have `explain()` too. They also report the path the way the check read it, which helps with trailing slashes and case:
 
 ```ts
-pages.explain('user', '/Admin/./users/');
+pages.explain('user', '/Admin//users/');
 // { allowed: false, reason: 'no-match', path: '/admin/users', message: 'denied GET /admin/users: no rule of "user" allows it', ... }
 ```
 

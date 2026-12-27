@@ -37,14 +37,20 @@ export function compilePattern(pattern: string): RoutePattern {
   // ".." in a rule is almost always a typo, better to say so
   if (pattern.split(/[/\\]/).some((s) => s === '.' || s === '..')) fail('"." and ".." segments are not allowed');
 
+  const checkParam = (part: string) => {
+    if (part.startsWith(':') && !PARAM.test(part)) fail(`"${part}" is not a valid parameter (use something like ":id")`);
+  };
+  // before splitPath, or the "\" in ":id(\d+)" would get a vaguer error
+  pattern.split('/').forEach(checkParam);
+
   // same splitting as for paths, so both sides are compared in the same form
-  const parts = splitPath(pattern) ?? fail('it has broken percent-encoding');
+  const parts = splitPath(pattern) ?? fail('it has broken percent-encoding, a backslash, or an encoded slash or dot segment');
   const wildcard = parts[parts.length - 1] === '*';
   const fixed = wildcard ? parts.slice(0, -1) : parts;
 
   for (const part of fixed) {
     if (part.includes('*')) fail('"*" is only allowed as the last segment, like "/admin/*"');
-    if (part.startsWith(':') && !PARAM.test(part)) fail(`"${part}" is not a valid parameter (use something like ":id")`);
+    checkParam(part);
   }
 
   return fromMatcher(pattern, (actual) => {

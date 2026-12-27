@@ -2,10 +2,10 @@ import type { Decision, DecisionReason } from '../shared/decision.js';
 import type { Roles } from '../shared/roles.js';
 import type { RouteRuleInfo } from './rules.js';
 
-/** explain() for routes: also says how the path was read, and can fail on a path that can't be decoded. */
+/** explain() for routes: also says how the path was read, and can fail on a path we refuse to read. */
 export interface RouteDecision extends Omit<Decision<RouteRuleInfo>, 'reason'> {
   reason: DecisionReason | 'bad-path';
-  /** The path as the checks saw it, e.g. "/posts/42" for "/Posts/./42/?tab=1". */
+  /** The path as the checks saw it, e.g. "/posts/42" for "/Posts//42/?tab=1". */
   path: string;
 }
 

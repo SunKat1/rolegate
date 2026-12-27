@@ -2,6 +2,7 @@ import type { ActionMap, Context, Rbac } from '../core/types.js';
 import type { RouteAccess } from '../routes/types.js';
 import { hasNoRoles, read, rolesOfUser } from '../shared/adapter.js';
 import type { Source } from '../shared/adapter.js';
+import { canOpenRoute } from '../shared/fastifyRouter.js';
 import type { Roles } from '../shared/roles.js';
 
 /** The part of Nest's ExecutionContext we use. The real one fits it. */
@@ -16,6 +17,7 @@ interface HttpRequestLike {
   method?: string;
   url?: string;
   originalUrl?: string;
+  params?: unknown;
   user?: unknown;
 }
 
@@ -101,7 +103,7 @@ export function createNestGuard<C extends Context, A extends ActionMap>(options:
 
       if (options.access) {
         const path = req.originalUrl ?? req.url ?? '/';
-        if (!read(options.access).can(roles, path, req.method ?? 'GET')) return refuse('forbidden');
+        if (!canOpenRoute(read(options.access), roles, path, req.method ?? 'GET', req.params)) return refuse('forbidden');
       }
       if (need) {
         if (!options.rbac) throw new Error('rolegate: @Permission() is used, but createNestGuard got no `rbac`');

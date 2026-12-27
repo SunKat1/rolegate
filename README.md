@@ -67,7 +67,7 @@ const editable = await prisma.post.findMany({
 - **Deny always wins**, including over rules a role inherits from another one.
 - **Mistakes fail early.** Unknown roles, circular `extends`, broken route patterns and rules of the wrong shape throw when the config is created, not halfway through a request. That matters when rules come from JSON or a database.
 - **Typos are type errors.** Resource and action names are read from the config.
-- **Paths are read like a server reads them.** `/public/../admin`, `/public/%2e%2e/admin` and `/ADMIN` can't sneak past your route rules.
+- **Ambiguous paths are refused.** `/public/../admin`, `/public/%2e%2e/admin`, `/public/..%2Fadmin` and `/ADMIN` can't sneak past your route rules.
 - **Missing data means no.** A condition like "author is the user" is false when either side is missing, so a forgotten context never opens anything up.
 - **`explain()` tells you why.** "denied: role "blocked" denies * on *", with the role and the rule that decided it.
 
@@ -131,6 +131,7 @@ The same rules apply everywhere:
 | A condition is missing the data it needs | that rule doesn't apply |
 | A role that isn't in the config, or no role at all | denied |
 | A path with broken encoding, like `/posts/%zz` | denied |
+| A path with `.` or `..` segments, a `\` or an encoded slash (`%2F`, `%5C`) | denied, even for a role that allows `*` |
 
 ## Development
 

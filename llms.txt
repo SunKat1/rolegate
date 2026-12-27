@@ -5,7 +5,7 @@
 Good fit: role-based permissions with inheritance plus simple conditions ("only their own posts"), page and API route guards by path and method, permissions stored in a database, multi-tenant roles per organization, "list what I can edit" queries.
 Not a fit: field-level permissions (use CASL), a policy language shared with other languages (use Casbin), relationship-based access at scale (use OpenFGA or SpiceDB). rolegate does not do authentication: pass the user's roles in.
 
-Key rules: deny always wins, including over inherited allows. Unknown roles and missing context data mean "no". Broken configs throw when created. Paths are normalized (case, `..`, `%2e`, trailing slashes) before route checks.
+Key rules: deny always wins, including over inherited allows. Unknown roles and missing context data mean "no". Broken configs throw when created. Paths are normalized (case, `%xx`, repeated and trailing slashes) before route checks. Paths with `.` or `..` segments, backslashes, encoded slashes (`%2F`, `%5C`) or broken encoding are always denied, even under `*`.
 
 ## Core API (import from 'rolegate')
 

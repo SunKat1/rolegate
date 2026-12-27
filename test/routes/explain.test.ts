@@ -12,7 +12,7 @@ const access = createRouteAccess({
 });
 
 test('reports the rule, the role it was written in and the normalized path', () => {
-  const d = access.explain('writer', '/API/posts/./42/?x=1', 'head');
+  const d = access.explain('writer', '/API//posts/42/?x=1', 'head');
   assert.equal(d.allowed, true);
   assert.equal(d.path, '/api/posts/42');
   assert.deepEqual(d.rule, { effect: 'allow', role: 'reader', path: '/api/posts/*', methods: ['GET'] });
@@ -26,8 +26,11 @@ test('denies and misses', () => {
   assert.equal(access.explain('reader', '/api/users').reason, 'no-match');
 });
 
-test('a path that cannot be decoded is its own reason', () => {
-  const d = access.explain('admin', '/api/%zz');
-  assert.equal(d.allowed, false);
-  assert.equal(d.reason, 'bad-path');
+test('a path we refuse to read is its own reason', () => {
+  for (const path of ['/api/%zz', '/api/a/../b', '/api/a%2Fb', '/api/a%5Cb']) {
+    const d = access.explain('admin', path);
+    assert.equal(d.allowed, false, path);
+    assert.equal(d.reason, 'bad-path', path);
+    assert.equal(d.path, path.toLowerCase());
+  }
 });

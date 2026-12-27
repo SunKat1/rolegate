@@ -2,6 +2,7 @@ import type { ActionMap, Context, Rbac } from '../core/types.js';
 import type { RouteAccess } from '../routes/types.js';
 import { hasNoRoles, read, upperSet } from '../shared/adapter.js';
 import type { Source } from '../shared/adapter.js';
+import { canOpenRoute } from '../shared/fastifyRouter.js';
 import type { Roles } from '../shared/roles.js';
 import { defaultGetRoles } from './types.js';
 import type { FastifyReplyLike, FastifyRequestLike } from './types.js';
@@ -74,7 +75,7 @@ export function guardRoutes<Req extends FastifyRequestLike = FastifyRequestLike>
       return reply.code(401).send({ error: 'Unauthorized' });
     }
     const path = getPath(req);
-    if (!read(access).can(roles, path, req.method)) {
+    if (!canOpenRoute(read(access), roles, path, req.method, req.params)) {
       return reply.code(403).send({ error: 'Forbidden', path, method: req.method });
     }
     return undefined;

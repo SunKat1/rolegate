@@ -41,7 +41,7 @@ Some details worth knowing:
 - If you leave out the method, it's `GET`.
 - `HEAD` is checked as `GET`. Express runs GET handlers for HEAD requests, so otherwise HEAD would be a way around a GET deny.
 - `methods: ['*']` is the same as not listing any methods.
-- Paths are read the way a server reads them: `/api/posts/../admin` is checked as `/api/admin`. Details are on the [pages](pages.md#route-patterns) page.
+- Paths that can be read in more than one way, like `/api/posts/../admin` or `/api/posts/a%2Fb`, are always denied. Details are on the [pages](pages.md#route-patterns) page.
 
 ## One guard for everything
 

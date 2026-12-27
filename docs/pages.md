@@ -41,12 +41,20 @@ A few things are handled for you, so they don't catch you off guard:
 - The query string and hash are ignored: `/posts/42?tab=comments` is `/posts/42`.
 - A trailing slash and repeated slashes don't matter: `/admin/users/` is `/admin/users`.
 - Case doesn't matter, the same as in React Router and Express. That way `/ADMIN` can't sneak past a deny written for `/admin/*`.
-- `%xx` is decoded and `..` is resolved, the way static servers and proxies do it. So `/public/../admin` and `/public/%2e%2e/admin` are both checked as `/admin`.
-- A path with broken encoding, like `/posts/%zz`, is always denied.
+- `%xx` is decoded: `/%61dmin` is `/admin`.
+
+Some paths are always denied, even for a role that allows `*`:
+
+- Broken encoding, like `/posts/%zz`.
+- `.` and `..` segments, encoded or not: `/public/../admin`, `/public/%2e%2e/admin`.
+- A backslash or an encoded slash: `/files/a\b`, `/files/a%5Cb`, `/files/a%2Fb`.
+- A full URL instead of a path: `https://example.com/admin`.
+
+A static server or a proxy resolves these, while a router usually matches them as they came. The check can't know which one is next, and a wrong guess would open a page the rules don't allow. Browsers resolve `..` before they send a request, so ordinary links aren't affected. If your ids may contain a slash, pass them in the query string or encode them some other way, base64url for example.
 
 If a rule doesn't match the way you expect, `pages.explain(roles, path)` tells you which rule decided and shows the path as the checks saw it. See [Explaining decisions](explain.md). `normalizePath(path)` gives you just the path.
 
-`.` and `..` aren't allowed in patterns themselves. In a rule they're almost always a typo.
+The same goes for patterns: `.`, `..`, backslashes and encoded slashes throw when you create the config. In a rule they're almost always a typo.
 
 Anything fancier, like regex parameters (`:id(\d+)`), optional segments or a `*` in the middle, throws an error when you create the config. We'd rather tell you right away than have a pattern quietly match nothing.
 

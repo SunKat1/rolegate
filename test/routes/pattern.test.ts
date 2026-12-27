@@ -52,3 +52,9 @@ test('"." and ".." are not allowed inside a pattern', () => {
   assert.throws(() => compilePattern('/public/../admin'), /"\." and "\.\." segments/);
   assert.throws(() => compilePattern('/./a'), /"\." and "\.\." segments/);
 });
+
+test('encoded dots and slashes are not allowed inside a pattern either', () => {
+  for (const pattern of ['/public/%2e%2e/admin', '/files/a%2Fb', '/files/a%5Cb', '/files/a\\b']) {
+    assert.throws(() => compilePattern(pattern), /bad route pattern/, pattern);
+  }
+});
